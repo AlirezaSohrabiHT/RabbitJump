@@ -1,0 +1,12 @@
+.godot/
+graphify-out/
+*.bak
+*.tmp
+*.log
+__pycache__/
+exports/
+.env
+.env.*
+*.keystore
+*.jks
+export_credentials.cfg
