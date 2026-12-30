@@ -290,8 +290,8 @@ func show_screen(next: Screen) -> void:
 	hint_label.text = "برای پریدن، صفحه را لمس کن" if screen == Screen.PLAYING else "یک پرش کوچک، یک ماجراجویی بزرگ"
 	match screen:
 		Screen.MENU:
-			heading.text = "خرگوش جهنده"
-			description.text = "در مسیر جنگل بپر!\nبهترین امتیاز: " + fa_number(best)
+			heading.text = "گوش‌دراز"
+			description.text = "پرش جنگلی · ساختهٔ بازیجو\nبهترین امتیاز: " + fa_number(best)
 			primary.text = "شروع بازی"
 			secondary.text = "راهنما"
 		Screen.HELP:
