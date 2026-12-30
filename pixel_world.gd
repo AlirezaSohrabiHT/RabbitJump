@@ -10,18 +10,20 @@ var apple: Texture2D = Art.sprite([
 ], 8, 8)
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 180, 320), Color("557d45"))
-	draw_rect(Rect2(39, 0, 102, 320), Color("374f39"))
-	draw_rect(Rect2(43, 0, 94, 320), Color("a79761"))
-	draw_rect(Rect2(47, 0, 86, 320), Color("d0ba80"))
+	var top := -position.y
+	var full_height := float(get_viewport_rect().size.y)
+	draw_rect(Rect2(0, top, 180, full_height), Color("557d45"))
+	draw_rect(Rect2(39, top, 102, full_height), Color("374f39"))
+	draw_rect(Rect2(43, top, 94, full_height), Color("a79761"))
+	draw_rect(Rect2(47, top, 86, full_height), Color("d0ba80"))
 	var scroll := int(game.distance / 3.0)
-	for i in range(24):
-		var y := (i * 19 + scroll) % 361 - 20
+	for i in range(ceili(full_height / 19.0) + 4):
+		var y := posmod(i * 19 + scroll, int(full_height) + 76) - 38 + int(top)
 		var x := 50 + (i * 37) % 76
 		draw_rect(Rect2(x, y, 3, 1), Color("b69b65"))
 		draw_rect(Rect2(x + 2, y + 6, 1, 1), Color("e4ce93"))
-	for i in range(12):
-		var y := (i * 33 + scroll) % 396 - 42
+	for i in range(ceili(full_height / 33.0) + 4):
+		var y := posmod(i * 33 + scroll, int(full_height) + 132) - 66 + int(top)
 		for side in range(2):
 			var x := (7 if side == 0 else 149) + (i * 5 + side * 3) % 7 - 3
 			draw_texture(tree, Vector2(x, y))

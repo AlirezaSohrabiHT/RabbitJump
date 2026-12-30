@@ -73,8 +73,8 @@ func build_audio() -> void:
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 	music = AudioStreamPlayer.new()
-	# WAV loading at runtime avoids dependence on an editor import pass.
-	var loop := AudioStreamWAV.load_from_file("res://audio/woodland.wav")
+	# ResourceLoader resolves imported audio inside APK/PCK exports.
+	var loop := load("res://audio/woodland.wav") as AudioStreamWAV
 	assert(loop != null, "Missing background audio")
 	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	loop.loop_begin = 0
@@ -84,7 +84,7 @@ func build_audio() -> void:
 	music.volume_db = -12.0
 	add_child(music)
 	jump_sound = AudioStreamPlayer.new()
-	jump_sound.stream = AudioStreamWAV.load_from_file("res://audio/jump.wav")
+	jump_sound.stream = load("res://audio/jump.wav")
 	assert(jump_sound.stream != null, "Missing jump audio")
 	jump_sound.bus = "SFX"
 	jump_sound.volume_db = -5.0
@@ -100,9 +100,43 @@ func update_audio() -> void:
 	sound_button.text = "صدا: " + ("روشن" if sound_enabled else "خاموش")
 
 
+var art_viewport: SubViewport
+var art_view: TextureRect
+var hud_panel: Panel
+var footer_rect := Rect2(35, 864, 470, 68)
+
+func fit_screen() -> void:
+	var visible := get_viewport_rect().size
+	var extra := maxf(0.0, visible.y - 960.0)
+	position = Vector2((visible.x - 540.0) / 2.0, floorf(extra / 2.0))
+	art_viewport.size = Vector2i(180, ceili(visible.y / 3.0))
+	world.position.y = floorf(extra / 6.0)
+	art_view.position.y = -position.y
+	art_view.size = Vector2(540, art_viewport.size.y * 3)
+	# UI uses screen edges, independent of the centered gameplay origin.
+	var top := 24.0 - position.y
+	var bottom := visible.y - position.y - 28.0
+	if OS.has_feature("android"):
+		var safe := DisplayServer.get_display_safe_area()
+		var pixels := DisplayServer.window_get_size()
+		if safe.size.y > 0 and pixels.y > 0:
+			var ratio := visible.y / float(pixels.y)
+			top += maxf(0.0, float(safe.position.y)) * ratio
+			bottom -= maxf(0.0, float(pixels.y - safe.end.y)) * ratio
+	hud_panel.position.y = top
+	var group_height := card.size.y + 16.0 + music_button.size.y
+	card.position.y = maxf(top + hud_panel.size.y + 24.0, (top + bottom - group_height) / 2.0)
+	music_button.position.y = card.position.y + card.size.y + 16.0
+	sound_button.position.y = music_button.position.y
+	footer_rect.position.y = bottom - footer_rect.size.y
+	hint_label.position.y = footer_rect.position.y
+	world.queue_redraw()
+	queue_redraw()
+
 func build_pixel_world() -> void:
 	# Render art at 180x320, enlarge exactly 3x; UI stays 540x960 for Persian.
 	var viewport := SubViewport.new()
+	art_viewport = viewport
 	viewport.size = Vector2i(180, 320)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
@@ -111,6 +145,7 @@ func build_pixel_world() -> void:
 	world.game = self
 	viewport.add_child(world)
 	var view := TextureRect.new()
+	art_view = view
 	view.texture = viewport.get_texture()
 	view.size = Vector2(540, 960)
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -132,6 +167,8 @@ func _ready() -> void:
 	build_pixel_world()
 	build_audio()
 	build_ui()
+	get_viewport().size_changed.connect(fit_screen)
+	fit_screen()
 	show_screen(Screen.MENU)
 	if "--self-test" in OS.get_cmdline_user_args():
 		self_test()
@@ -200,6 +237,7 @@ func build_ui() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
 	var hud := Panel.new()
+	hud_panel = hud
 	hud.position = Vector2(20, 24)
 	hud.size = Vector2(500, 94)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -416,8 +454,8 @@ func box(rect: Rect2, color: Color, radius: int = 12) -> void:
 
 func _draw() -> void:
 	if screen != Screen.PLAYING:
-		draw_rect(Rect2(0, 0, 540, 960), Color(0.06, 0.16, 0.1, 0.22))
-	box(Rect2(35, 864, 470, 68), CREAM, 0)
+		draw_rect(Rect2(Vector2(-position.x, -position.y), get_viewport_rect().size), Color(0.06, 0.16, 0.1, 0.22))
+	box(footer_rect, CREAM, 0)
 	if screen == Screen.PLAYING:
 		if perfect_timer > 0.0:
 			hint_label.text = "عالی! دو امتیاز"
